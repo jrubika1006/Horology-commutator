@@ -187,6 +187,14 @@ window.Horology = window.Horology || {};
           return;
         }
 
+        if (H.Collision && H.WATCH_CENTER) {
+          var hit = H.Collision.checkCoils(this.mechanics, H.WATCH_CENTER);
+          if (hit) {
+            this.triggerGameOver("Brush mechanism struck by a slipping mainspring coil!");
+            return;
+          }
+        }
+
         this.levelTimeRemaining -= dt;
         if (this.levelTimeRemaining <= 0) {
           this.levelTimeRemaining = 0;
