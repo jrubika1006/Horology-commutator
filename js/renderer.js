@@ -700,6 +700,17 @@ window.Horology = window.Horology || {};
         ctx.restore();
       }
 
+      if (cfg && cfg.finaleGlow) {
+        var gPulse = 0.25 + 0.15 * Math.sin(elapsed * 4);
+        ctx.strokeStyle = "rgba(242, 207, 126, " + gPulse + ")";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, H.WATCH_RADIUS - 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       if (cfg && stateSnapshot.state === "PLAYING") {
         ctx.fillStyle = "rgba(242, 207, 126, 0.55)";
         ctx.font = "bold 12px Georgia, serif";

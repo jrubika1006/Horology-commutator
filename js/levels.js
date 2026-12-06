@@ -100,7 +100,9 @@ window.Horology = window.Horology || {};
         coilCount: 3,
         coilSpeed: 140,
         coilWarningTime: 0.78,
+        coilWeave: true,
         showBalanceWheel: true,
+        finaleGlow: true,
         gears: [
           gear(324, 236, 58, 14, 0.78, "bronze", 6),
           gear(392, 192, 34, 10, -1.25, "gold", 4),

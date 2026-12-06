@@ -39,6 +39,7 @@ window.Horology = window.Horology || {};
     elapsedTime: 0,
     levelTimeRemaining: 60,
     score: 0,
+    cumulativeScore: 0,
     gears: [],
     mechanics: null,
 
@@ -88,6 +89,9 @@ window.Horology = window.Horology || {};
       var target = Math.max(1, Math.min(TOTAL_LEVELS, levelNum));
       if (target > this.unlockedLevel) return;
       this.currentLevel = target;
+      if (target === 1) {
+        this.cumulativeScore = 0;
+      }
       this.score = 0;
       var cfg = H.Levels ? H.Levels.getConfig(target) : null;
       this.levelTimeRemaining = cfg ? cfg.duration : 60;
@@ -119,6 +123,7 @@ window.Horology = window.Horology || {};
     },
 
     completeCurrentLevel: function () {
+      this.cumulativeScore += Math.floor(this.score);
       if (this.currentLevel < TOTAL_LEVELS) {
         if (this.unlockedLevel < this.currentLevel + 1) {
           this.unlockedLevel = this.currentLevel + 1;
@@ -130,7 +135,7 @@ window.Horology = window.Horology || {};
         this.setState("LEVEL_COMPLETED");
       } else {
         if (H.UI) {
-          H.UI.showFinalVictory(this.score);
+          H.UI.showFinalVictory(this.score, this.cumulativeScore);
         }
         this.setState("FINAL_VICTORY");
       }

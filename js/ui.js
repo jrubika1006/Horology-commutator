@@ -232,10 +232,14 @@ window.Horology = window.Horology || {};
       }
     },
 
-    showFinalVictory: function (score) {
+    showFinalVictory: function (levelScore, totalScore) {
       var statsEl = byId("final-victory-stats");
       if (statsEl) {
-        statsEl.textContent = "All 4 pocketwatch mechanisms stabilized! Final Score: " + Math.floor(score);
+        var summary = "All 4 pocketwatch mechanisms stabilized! Level 4 Score: " + Math.floor(levelScore);
+        if (totalScore && totalScore >= levelScore) {
+          summary += " \u2022 Total Run: " + Math.floor(totalScore);
+        }
+        statsEl.textContent = summary;
       }
     }
   };

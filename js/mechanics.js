@@ -45,6 +45,7 @@ window.Horology = window.Horology || {};
         sparkTimer: 0,
         coilSpeed: cfg.coilSpeed || 95,
         coilWarningTime: cfg.coilWarningTime || 0.95,
+        coilWeave: Boolean(cfg.coilWeave),
         coils: []
       };
       this.initCoils(mech, cfg.coilCount || 0);
@@ -219,6 +220,13 @@ window.Horology = window.Horology || {};
 
         var stepX = (c.vx + gVec.x * 16) * dt;
         var stepY = (c.vy + gVec.y * 16) * dt;
+        if (mech.coilWeave) {
+          var perpX = -c.vy / Math.max(1, mech.coilSpeed);
+          var perpY = c.vx / Math.max(1, mech.coilSpeed);
+          var weave = Math.cos(c.traveled * 0.045 + c.slotIndex) * 26 * dt;
+          stepX += perpX * weave;
+          stepY += perpY * weave;
+        }
         c.x += stepX;
         c.y += stepY;
         c.traveled += Math.hypot(stepX, stepY);
