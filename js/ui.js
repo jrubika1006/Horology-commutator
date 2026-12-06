@@ -202,6 +202,41 @@ window.Horology = window.Horology || {};
           }
         }
       }
+    },
+
+    showLevelCompleted: function (levelNum, score) {
+      var titleEl = byId("level-completed-title");
+      var statsEl = byId("level-completed-stats");
+      var nextBtn = byId("btn-next-level");
+      var nextLvl = levelNum + 1;
+
+      if (titleEl) {
+        titleEl.textContent = "LEVEL " + levelNum + " COMPLETED!";
+      }
+      if (statsEl) {
+        statsEl.textContent = "Score: " + Math.floor(score) + " \u2022 Level " + nextLvl + " Unlocked!";
+      }
+      if (nextBtn) {
+        nextBtn.textContent = "Next Level (Level " + nextLvl + ")";
+      }
+    },
+
+    showGameOver: function (reason, score, levelNum) {
+      var reasonEl = byId("game-over-reason");
+      var statsEl = byId("game-over-stats");
+      if (reasonEl) {
+        reasonEl.textContent = reason;
+      }
+      if (statsEl) {
+        statsEl.textContent = "Level " + levelNum + " \u2022 Score: " + Math.floor(score);
+      }
+    },
+
+    showFinalVictory: function (score) {
+      var statsEl = byId("final-victory-stats");
+      if (statsEl) {
+        statsEl.textContent = "All 4 pocketwatch mechanisms stabilized! Final Score: " + Math.floor(score);
+      }
     }
   };
 })(window.Horology);

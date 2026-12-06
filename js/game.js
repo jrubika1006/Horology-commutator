@@ -59,8 +59,12 @@ window.Horology = window.Horology || {};
 
     handleFlipAction: function () {
       if (this.state !== "PLAYING" || !this.mechanics || !H.Mechanics) return;
+      var wasConnected = this.mechanics.isConnected;
       H.Mechanics.flipBrushes(this.mechanics);
-      H.Mechanics.evaluateConnection(this.mechanics, 0, false);
+      var nowConnected = H.Mechanics.evaluateConnection(this.mechanics, 0, false);
+      if (!wasConnected && nowConnected) {
+        this.score += 15;
+      }
       if (H.UI) {
         H.UI.updateHUD(this);
       }
@@ -88,7 +92,13 @@ window.Horology = window.Horology || {};
       this.levelTimeRemaining = cfg ? cfg.duration : 60;
       this.gears = H.Levels ? H.Levels.cloneGears(target) : [];
       this.mechanics = H.Mechanics ? H.Mechanics.reset(cfg) : null;
+      if (this.mechanics && H.Mechanics) {
+        H.Mechanics.evaluateConnection(this.mechanics, 0, false);
+      }
       this.setState("PLAYING");
+      if (H.UI) {
+        H.UI.updateHUD(this);
+      }
     },
 
     startNextLevel: function () {
@@ -99,14 +109,28 @@ window.Horology = window.Horology || {};
       }
     },
 
+    triggerGameOver: function (reason) {
+      if (this.state !== "PLAYING") return;
+      if (H.UI) {
+        H.UI.showGameOver(reason, this.score, this.currentLevel);
+      }
+      this.setState("GAME_OVER");
+    },
+
     completeCurrentLevel: function () {
       if (this.currentLevel < TOTAL_LEVELS) {
         if (this.unlockedLevel < this.currentLevel + 1) {
           this.unlockedLevel = this.currentLevel + 1;
           saveUnlockedLevel(this.unlockedLevel);
         }
+        if (H.UI) {
+          H.UI.showLevelCompleted(this.currentLevel, this.score);
+        }
         this.setState("LEVEL_COMPLETED");
       } else {
+        if (H.UI) {
+          H.UI.showFinalVictory(this.score);
+        }
         this.setState("FINAL_VICTORY");
       }
     },
@@ -149,8 +173,28 @@ window.Horology = window.Horology || {};
           H.Mechanics.evaluateConnection(this.mechanics, dt, this.state === "PLAYING");
         }
       }
-      if (this.state === "PLAYING" && H.UI) {
-        H.UI.updateHUD(this);
+
+      if (this.state === "PLAYING" && this.mechanics) {
+        if (this.mechanics.isConnected) {
+          this.score += 25 * dt;
+        }
+
+        if (this.mechanics.disconnectTimer >= this.mechanics.disconnectLimit) {
+          this.triggerGameOver("Electrical connection disconnected for more than 3 seconds.");
+          return;
+        }
+
+        this.levelTimeRemaining -= dt;
+        if (this.levelTimeRemaining <= 0) {
+          this.levelTimeRemaining = 0;
+          this.score += 100 * this.currentLevel;
+          this.completeCurrentLevel();
+          return;
+        }
+
+        if (H.UI) {
+          H.UI.updateHUD(this);
+        }
       }
     },
 
