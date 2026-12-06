@@ -1,0 +1,150 @@
+window.Horology = window.Horology || {};
+
+(function (H) {
+  "use strict";
+
+  var SCREEN_MAP = {
+    MAIN_MENU: "screen-main-menu",
+    INSTRUCTIONS: "screen-instructions",
+    LEVEL_SELECT: "screen-level-select",
+    PAUSED: "screen-paused",
+    LEVEL_COMPLETED: "screen-level-completed",
+    GAME_OVER: "screen-game-over",
+    FINAL_VICTORY: "screen-final-victory"
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  /**
+   * Controls DOM screen visibility, button wiring, and HUD updates.
+   */
+  H.UI = {
+    init: function (game) {
+      this.game = game;
+      this.bindMenuButtons();
+    },
+
+    bindMenuButtons: function () {
+      var self = this;
+
+      var bind = function (id, handler) {
+        var el = byId(id);
+        if (el) {
+          el.addEventListener("click", handler);
+        }
+      };
+
+      bind("btn-play", function () {
+        self.game.startLevel(1);
+      });
+      bind("btn-how-to-play", function () {
+        self.game.setState("INSTRUCTIONS");
+      });
+      bind("btn-level-select", function () {
+        self.refreshLevelSelect(self.game.unlockedLevel);
+        self.game.setState("LEVEL_SELECT");
+      });
+      bind("btn-sound-toggle", function () {
+        self.game.toggleSound();
+      });
+
+      bind("btn-instructions-back", function () {
+        self.game.setState("MAIN_MENU");
+      });
+      bind("btn-level-select-back", function () {
+        self.game.setState("MAIN_MENU");
+      });
+
+      [1, 2, 3, 4].forEach(function (lvl) {
+        bind("btn-select-level-" + lvl, function () {
+          self.game.startLevel(lvl);
+        });
+      });
+
+      bind("btn-hud-pause", function () {
+        self.game.pause();
+      });
+      bind("btn-hud-restart", function () {
+        self.game.restart();
+      });
+      bind("btn-resume", function () {
+        self.game.resume();
+      });
+      bind("btn-pause-restart", function () {
+        self.game.restart();
+      });
+      bind("btn-pause-menu", function () {
+        self.game.goToMenu();
+      });
+
+      bind("btn-next-level", function () {
+        self.game.startNextLevel();
+      });
+      bind("btn-level-complete-menu", function () {
+        self.game.goToMenu();
+      });
+
+      bind("btn-retry", function () {
+        self.game.restart();
+      });
+      bind("btn-gameover-menu", function () {
+        self.game.goToMenu();
+      });
+
+      bind("btn-play-again", function () {
+        self.game.startLevel(1);
+      });
+      bind("btn-victory-menu", function () {
+        self.game.goToMenu();
+      });
+    },
+
+    showScreen: function (stateName) {
+      Object.keys(SCREEN_MAP).forEach(function (key) {
+        var el = byId(SCREEN_MAP[key]);
+        if (!el) return;
+        if (key === stateName) {
+          el.classList.remove("hidden");
+          el.classList.add("active");
+        } else {
+          el.classList.add("hidden");
+          el.classList.remove("active");
+        }
+      });
+
+      var hud = byId("hud-overlay");
+      if (hud) {
+        var showHud = stateName === "PLAYING" || stateName === "PAUSED";
+        hud.classList.toggle("hidden", !showHud);
+      }
+    },
+
+    updateSoundButton: function (enabled) {
+      var btn = byId("btn-sound-toggle");
+      if (btn) {
+        btn.textContent = "Sound: " + (enabled ? "ON" : "OFF");
+      }
+    },
+
+    refreshLevelSelect: function (unlockedLevel) {
+      [2, 3, 4].forEach(function (lvl) {
+        var tile = byId("tile-level-" + lvl);
+        var btn = byId("btn-select-level-" + lvl);
+        var note = byId("level-" + lvl + "-lock-note");
+        var isUnlocked = lvl <= unlockedLevel;
+
+        if (tile) {
+          tile.classList.toggle("locked", !isUnlocked);
+        }
+        if (btn) {
+          btn.disabled = !isUnlocked;
+        }
+        if (note) {
+          note.classList.toggle("hidden", isUnlocked);
+        }
+      });
+    }
+  };
+})(window.Horology);

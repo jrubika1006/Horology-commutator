@@ -1,0 +1,133 @@
+window.Horology = window.Horology || {};
+
+(function (H) {
+  "use strict";
+
+  var STORAGE_KEY = "horology_commutator_unlocked_level";
+  var TOTAL_LEVELS = 4;
+
+  function loadUnlockedLevel() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      var parsed = parseInt(raw, 10);
+      if (!isNaN(parsed) && parsed >= 1 && parsed <= TOTAL_LEVELS) {
+        return parsed;
+      }
+    } catch (e) {
+      // Ignore storage failures in restricted contexts
+    }
+    return 1;
+  }
+
+  function saveUnlockedLevel(level) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(level));
+    } catch (e) {
+      // Ignore storage failures
+    }
+  }
+
+  /**
+   * Central game state machine managing menus, 4-level progression, and simulation state.
+   */
+  H.Game = {
+    state: "MAIN_MENU",
+    currentLevel: 1,
+    totalLevels: TOTAL_LEVELS,
+    unlockedLevel: 1,
+    soundEnabled: true,
+    elapsedTime: 0,
+    levelTimeRemaining: 60,
+    score: 0,
+
+    init: function () {
+      this.unlockedLevel = loadUnlockedLevel();
+      if (H.UI) {
+        H.UI.init(this);
+        H.UI.updateSoundButton(this.soundEnabled);
+        H.UI.refreshLevelSelect(this.unlockedLevel);
+        H.UI.showScreen("MAIN_MENU");
+      }
+    },
+
+    setState: function (nextState) {
+      this.state = nextState;
+      if (H.UI) {
+        if (nextState === "LEVEL_SELECT") {
+          H.UI.refreshLevelSelect(this.unlockedLevel);
+        }
+        H.UI.showScreen(nextState);
+      }
+    },
+
+    startLevel: function (levelNum) {
+      var target = Math.max(1, Math.min(TOTAL_LEVELS, levelNum));
+      if (target > this.unlockedLevel) return;
+      this.currentLevel = target;
+      this.score = 0;
+      this.levelTimeRemaining = 60;
+      this.setState("PLAYING");
+    },
+
+    startNextLevel: function () {
+      if (this.currentLevel < TOTAL_LEVELS) {
+        this.startLevel(this.currentLevel + 1);
+      } else {
+        this.setState("FINAL_VICTORY");
+      }
+    },
+
+    completeCurrentLevel: function () {
+      if (this.currentLevel < TOTAL_LEVELS) {
+        if (this.unlockedLevel < this.currentLevel + 1) {
+          this.unlockedLevel = this.currentLevel + 1;
+          saveUnlockedLevel(this.unlockedLevel);
+        }
+        this.setState("LEVEL_COMPLETED");
+      } else {
+        this.setState("FINAL_VICTORY");
+      }
+    },
+
+    pause: function () {
+      if (this.state === "PLAYING") {
+        this.setState("PAUSED");
+      }
+    },
+
+    resume: function () {
+      if (this.state === "PAUSED") {
+        this.setState("PLAYING");
+      }
+    },
+
+    restart: function () {
+      this.startLevel(this.currentLevel);
+    },
+
+    goToMenu: function () {
+      this.setState("MAIN_MENU");
+    },
+
+    toggleSound: function () {
+      this.soundEnabled = !this.soundEnabled;
+      if (H.UI) {
+        H.UI.updateSoundButton(this.soundEnabled);
+      }
+    },
+
+    update: function (dt) {
+      this.elapsedTime += dt;
+    },
+
+    getRenderState: function () {
+      return {
+        state: this.state,
+        currentLevel: this.currentLevel,
+        elapsedTime: this.elapsedTime,
+        score: this.score,
+        levelTimeRemaining: this.levelTimeRemaining
+      };
+    }
+  };
+})(window.Horology);
