@@ -178,11 +178,101 @@ window.Horology = window.Horology || {};
       ctx.restore();
     },
 
+    drawGear: function (gear) {
+      var ctx = this.ctx;
+      var r = gear.radius;
+      var teeth = gear.teeth;
+      var outerR = r + 7;
+      var innerR = r - 4;
+      var rimR = r * 0.74;
+      var hubR = r * 0.25;
+      var isGold = gear.color === "gold";
+
+      ctx.save();
+      ctx.translate(gear.x, gear.y);
+      ctx.rotate(gear.angle);
+
+      // Gear teeth silhouette
+      ctx.beginPath();
+      for (var i = 0; i < teeth; i++) {
+        var step = (Math.PI * 2) / teeth;
+        var a0 = i * step;
+        var a1 = a0 + step * 0.22;
+        var a2 = a0 + step * 0.52;
+        var a3 = a0 + step * 0.74;
+        if (i === 0) {
+          ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        } else {
+          ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        }
+        ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+        ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+        ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+      }
+      ctx.closePath();
+
+      var grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, outerR);
+      if (isGold) {
+        grad.addColorStop(0, "#f5d78c");
+        grad.addColorStop(0.55, "#c8943a");
+        grad.addColorStop(1, "#6f4b18");
+      } else {
+        grad.addColorStop(0, "#d48a4c");
+        grad.addColorStop(0.55, "#945624");
+        grad.addColorStop(1, "#4c280e");
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 224, 158, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Cutout interior
+      ctx.fillStyle = "#160d08";
+      ctx.beginPath();
+      ctx.arc(0, 0, rimR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spokes
+      ctx.strokeStyle = isGold ? "#c8943a" : "#945624";
+      ctx.lineWidth = Math.max(4, r * 0.11);
+      for (var s = 0; s < gear.spokes; s++) {
+        var sa = (s * Math.PI * 2) / gear.spokes;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(sa) * rimR, Math.sin(sa) * rimR);
+        ctx.stroke();
+      }
+
+      // Center hub and axle pin
+      ctx.fillStyle = isGold ? PALETTE.goldBright : PALETTE.bronze;
+      ctx.beginPath();
+      ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1a1009";
+      ctx.beginPath();
+      ctx.arc(0, 0, hubR * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    },
+
+    drawGears: function (gears) {
+      if (!gears || !gears.length) return;
+      for (var i = 0; i < gears.length; i++) {
+        this.drawGear(gears[i]);
+      }
+    },
+
     render: function (stateSnapshot) {
       if (!this.ctx) return;
       var elapsed = stateSnapshot ? stateSnapshot.elapsedTime : 0;
       this.clear();
       this.drawPocketwatchBackground(elapsed);
+      if (stateSnapshot && stateSnapshot.gears) {
+        this.drawGears(stateSnapshot.gears);
+      }
     }
   };
 })(window.Horology);

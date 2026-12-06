@@ -39,9 +39,11 @@ window.Horology = window.Horology || {};
     elapsedTime: 0,
     levelTimeRemaining: 60,
     score: 0,
+    gears: [],
 
     init: function () {
       this.unlockedLevel = loadUnlockedLevel();
+      this.gears = H.Levels ? H.Levels.cloneGears(0) : [];
       if (H.UI) {
         H.UI.init(this);
         H.UI.updateSoundButton(this.soundEnabled);
@@ -52,6 +54,9 @@ window.Horology = window.Horology || {};
 
     setState: function (nextState) {
       this.state = nextState;
+      if (nextState === "MAIN_MENU" && H.Levels) {
+        this.gears = H.Levels.cloneGears(0);
+      }
       if (H.UI) {
         if (nextState === "LEVEL_SELECT") {
           H.UI.refreshLevelSelect(this.unlockedLevel);
@@ -65,7 +70,9 @@ window.Horology = window.Horology || {};
       if (target > this.unlockedLevel) return;
       this.currentLevel = target;
       this.score = 0;
-      this.levelTimeRemaining = 60;
+      var cfg = H.Levels ? H.Levels.getConfig(target) : null;
+      this.levelTimeRemaining = cfg ? cfg.duration : 60;
+      this.gears = H.Levels ? H.Levels.cloneGears(target) : [];
       this.setState("PLAYING");
     },
 
@@ -118,6 +125,11 @@ window.Horology = window.Horology || {};
 
     update: function (dt) {
       this.elapsedTime += dt;
+      if (this.state !== "PAUSED") {
+        for (var i = 0; i < this.gears.length; i++) {
+          this.gears[i].angle += this.gears[i].speed * dt;
+        }
+      }
     },
 
     getRenderState: function () {
@@ -126,7 +138,8 @@ window.Horology = window.Horology || {};
         currentLevel: this.currentLevel,
         elapsedTime: this.elapsedTime,
         score: this.score,
-        levelTimeRemaining: this.levelTimeRemaining
+        levelTimeRemaining: this.levelTimeRemaining,
+        gears: this.gears
       };
     }
   };
