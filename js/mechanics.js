@@ -249,7 +249,7 @@ window.Horology = window.Horology || {};
 
       if (trackDisconnect) {
         if (active) {
-          mech.disconnectTimer = 0;
+          mech.disconnectTimer = Math.max(0, mech.disconnectTimer - dt * 0.45);
         } else {
           mech.disconnectTimer += dt;
         }

@@ -68,6 +68,7 @@ window.Horology = window.Horology || {};
       if (!wasConnected && nowConnected) {
         var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
         this.score += cfg && cfg.flipBonus ? cfg.flipBonus : 15;
+        this.mechanics.disconnectTimer = 0;
       }
 
       if (H.Audio) {
@@ -115,6 +116,7 @@ window.Horology = window.Horology || {};
         this.cumulativeScore = 0;
       }
       this.score = 0;
+      this.warningTickCooldown = 0;
       var cfg = H.Levels ? H.Levels.getConfig(target) : null;
       this.levelTimeRemaining = cfg ? cfg.duration : 60;
       this.gears = H.Levels ? H.Levels.cloneGears(target) : [];
