@@ -40,6 +40,7 @@ window.Horology = window.Horology || {};
     levelTimeRemaining: 60,
     score: 0,
     cumulativeScore: 0,
+    warningTickCooldown: 0,
     gears: [],
     mechanics: null,
 
@@ -61,12 +62,33 @@ window.Horology = window.Horology || {};
     handleFlipAction: function () {
       if (this.state !== "PLAYING" || !this.mechanics || !H.Mechanics) return;
       var wasConnected = this.mechanics.isConnected;
-      H.Mechanics.flipBrushes(this.mechanics);
+      var result = H.Mechanics.flipBrushes(this.mechanics);
       var nowConnected = H.Mechanics.evaluateConnection(this.mechanics, 0, false);
+
       if (!wasConnected && nowConnected) {
         var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
         this.score += cfg && cfg.flipBonus ? cfg.flipBonus : 15;
       }
+
+      if (H.Audio) {
+        H.Audio.playFlip();
+        if (!wasConnected && nowConnected) {
+          H.Audio.playConnect();
+        }
+        if (result && result.gravityShifted) {
+          H.Audio.playGravityShift();
+        }
+      }
+
+      if (H.Renderer && H.WATCH_CENTER) {
+        var geom = H.Mechanics.getBrushGeometry(this.mechanics, H.WATCH_CENTER);
+        H.Renderer.spawnBurst(geom.armA.tipX, geom.armA.tipY, "#9ff2ff", 8);
+        H.Renderer.spawnBurst(geom.armB.tipX, geom.armB.tipY, "#f2cf7e", 8);
+        if (result && result.gravityShifted) {
+          H.Renderer.spawnBurst(H.WATCH_CENTER.x, H.WATCH_CENTER.y, "#38d9ff", 16);
+        }
+      }
+
       if (H.UI) {
         H.UI.updateHUD(this);
       }
@@ -116,6 +138,8 @@ window.Horology = window.Horology || {};
 
     triggerGameOver: function (reason) {
       if (this.state !== "PLAYING") return;
+      if (H.Audio) H.Audio.playLose();
+      if (H.Renderer) H.Renderer.triggerShake(0.32);
       if (H.UI) {
         H.UI.showGameOver(reason, this.score, this.currentLevel);
       }
@@ -124,6 +148,7 @@ window.Horology = window.Horology || {};
 
     completeCurrentLevel: function () {
       this.cumulativeScore += Math.floor(this.score);
+      if (H.Audio) H.Audio.playWin();
       if (this.currentLevel < TOTAL_LEVELS) {
         if (this.unlockedLevel < this.currentLevel + 1) {
           this.unlockedLevel = this.currentLevel + 1;
@@ -173,6 +198,9 @@ window.Horology = window.Horology || {};
 
     update: function (dt) {
       this.elapsedTime += dt;
+      if (H.Renderer && typeof H.Renderer.updateEffects === "function") {
+        H.Renderer.updateEffects(dt);
+      }
       if (this.state !== "PAUSED") {
         for (var i = 0; i < this.gears.length; i++) {
           this.gears[i].angle += this.gears[i].speed * dt;
@@ -190,6 +218,13 @@ window.Horology = window.Horology || {};
         var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
         if (this.mechanics.isConnected) {
           this.score += (cfg && cfg.scoreRate ? cfg.scoreRate : 25) * dt;
+          this.warningTickCooldown = 0;
+        } else if (this.mechanics.disconnectTimer > 1.2) {
+          this.warningTickCooldown -= dt;
+          if (this.warningTickCooldown <= 0) {
+            if (H.Audio) H.Audio.playWarningTick();
+            this.warningTickCooldown = 0.45;
+          }
         }
 
         if (this.mechanics.disconnectTimer >= this.mechanics.disconnectLimit) {

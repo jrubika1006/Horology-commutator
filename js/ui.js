@@ -25,6 +25,77 @@ window.Horology = window.Horology || {};
   }
 
   /**
+   * Procedural Web Audio steampunk sound synthesizer (works offline with zero asset errors).
+   */
+  H.Audio = {
+    ctx: null,
+    enabled: true,
+
+    ensureContext: function () {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+        }
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(function () {});
+      }
+      return this.ctx;
+    },
+
+    playTone: function (freq, endFreq, duration, type, volume) {
+      var ctx = this.ensureContext();
+      if (!ctx) return;
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(volume || 0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    },
+
+    playFlip: function () {
+      this.playTone(540, 220, 0.06, "triangle", 0.11);
+    },
+
+    playConnect: function () {
+      this.playTone(440, 660, 0.12, "sine", 0.08);
+    },
+
+    playGravityShift: function () {
+      this.playTone(210, 110, 0.22, "sawtooth", 0.09);
+      this.playTone(330, 495, 0.16, "triangle", 0.06);
+    },
+
+    playWarningTick: function () {
+      this.playTone(760, 620, 0.05, "square", 0.04);
+    },
+
+    playWin: function () {
+      var self = this;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (note, idx) {
+        window.setTimeout(function () {
+          self.playTone(note, note * 1.02, 0.18, "triangle", 0.09);
+        }, idx * 85);
+      });
+    },
+
+    playLose: function () {
+      this.playTone(220, 65, 0.38, "sawtooth", 0.12);
+    }
+  };
+
+  /**
    * Controls DOM screen visibility, button wiring, and HUD updates.
    */
   H.UI = {
@@ -39,7 +110,10 @@ window.Horology = window.Horology || {};
       var bind = function (id, handler) {
         var el = byId(id);
         if (el) {
-          el.addEventListener("click", handler);
+          el.addEventListener("click", function () {
+            el.blur();
+            handler();
+          });
         }
       };
 
@@ -129,6 +203,9 @@ window.Horology = window.Horology || {};
     },
 
     updateSoundButton: function (enabled) {
+      if (H.Audio) {
+        H.Audio.enabled = enabled;
+      }
       var btn = byId("btn-sound-toggle");
       if (btn) {
         btn.textContent = "Sound: " + (enabled ? "ON" : "OFF");

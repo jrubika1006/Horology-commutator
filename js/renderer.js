@@ -31,12 +31,71 @@ window.Horology = window.Horology || {};
     canvas: null,
     ctx: null,
     palette: PALETTE,
+    particles: [],
+    shakeTimer: 0,
 
     init: function (canvasElement) {
       this.canvas = canvasElement;
       this.ctx = canvasElement.getContext("2d");
+      this.particles = [];
+      this.shakeTimer = 0;
       this.resize();
       window.addEventListener("resize", this.resize.bind(this));
+    },
+
+    spawnBurst: function (x, y, color, count) {
+      var total = count || 10;
+      for (var i = 0; i < total; i++) {
+        var ang = Math.random() * Math.PI * 2;
+        var speed = 40 + Math.random() * 110;
+        this.particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          color: color || PALETTE.electricGlow,
+          size: 2 + Math.random() * 2.5
+        });
+      }
+    },
+
+    triggerShake: function (duration) {
+      this.shakeTimer = duration || 0.3;
+    },
+
+    updateEffects: function (dt) {
+      if (this.shakeTimer > 0) {
+        this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      }
+      for (var i = this.particles.length - 1; i >= 0; i--) {
+        var p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+        }
+      }
+    },
+
+    drawParticles: function () {
+      var ctx = this.ctx;
+      if (!this.particles.length) return;
+      ctx.save();
+      for (var i = 0; i < this.particles.length; i++) {
+        var p = this.particles[i];
+        var alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     },
 
     resize: function () {
@@ -368,6 +427,13 @@ window.Horology = window.Horology || {};
       ctx.fillText("+", 0, 45);
       ctx.fillStyle = "#f5ebd6";
       ctx.fillText("-", 0, -45);
+
+      // Clear insulator pips at the split boundary so timing is easy to read
+      ctx.fillStyle = PALETTE.cream;
+      ctx.beginPath();
+      ctx.arc(46, 0, 3.2, 0, Math.PI * 2);
+      ctx.arc(-46, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
 
       // Center axle
       ctx.fillStyle = PALETTE.goldBright;
@@ -725,6 +791,13 @@ window.Horology = window.Horology || {};
       if (!this.ctx) return;
       var elapsed = stateSnapshot ? stateSnapshot.elapsedTime : 0;
       this.clear();
+
+      this.ctx.save();
+      if (this.shakeTimer > 0) {
+        var mag = (this.shakeTimer / 0.3) * 7;
+        this.ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
       this.drawPocketwatchBackground(elapsed);
       if (stateSnapshot) {
         this.drawMechanicalBridges(stateSnapshot);
@@ -735,6 +808,8 @@ window.Horology = window.Horology || {};
       if (stateSnapshot && stateSnapshot.mechanics) {
         this.drawCommutatorMechanism(stateSnapshot.mechanics, elapsed);
       }
+      this.drawParticles();
+      this.ctx.restore();
     }
   };
 })(window.Horology);
