@@ -60,6 +60,10 @@ window.Horology = window.Horology || {};
     handleFlipAction: function () {
       if (this.state !== "PLAYING" || !this.mechanics || !H.Mechanics) return;
       H.Mechanics.flipBrushes(this.mechanics);
+      H.Mechanics.evaluateConnection(this.mechanics, 0, false);
+      if (H.UI) {
+        H.UI.updateHUD(this);
+      }
     },
 
     setState: function (nextState) {
@@ -142,7 +146,11 @@ window.Horology = window.Horology || {};
         }
         if (this.mechanics && H.Mechanics) {
           H.Mechanics.updateRotor(this.mechanics, dt);
+          H.Mechanics.evaluateConnection(this.mechanics, dt, this.state === "PLAYING");
         }
+      }
+      if (this.state === "PLAYING" && H.UI) {
+        H.UI.updateHUD(this);
       }
     },
 

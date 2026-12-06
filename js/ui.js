@@ -145,6 +145,38 @@ window.Horology = window.Horology || {};
           note.classList.toggle("hidden", isUnlocked);
         }
       });
+    },
+
+    updateHUD: function (game) {
+      if (!game) return;
+      var mech = game.mechanics;
+      var lvlEl = byId("hud-level");
+      var scoreEl = byId("hud-score");
+      var timerEl = byId("hud-timer");
+
+      if (lvlEl) lvlEl.textContent = game.currentLevel + " / " + game.totalLevels;
+      if (scoreEl) scoreEl.textContent = String(Math.floor(game.score));
+      if (timerEl) timerEl.textContent = Math.max(0, game.levelTimeRemaining).toFixed(1) + "s";
+
+      if (mech) {
+        var panel = byId("hud-circuit-panel");
+        var statusEl = byId("hud-circuit-status");
+        var barEl = byId("hud-disconnect-bar");
+
+        if (panel) {
+          panel.classList.toggle("active", mech.isConnected);
+          panel.classList.toggle("disconnected", !mech.isConnected);
+        }
+        if (statusEl) {
+          statusEl.textContent = mech.isConnected ? "ACTIVE" : "DISCONNECTED";
+          statusEl.classList.toggle("status-active", mech.isConnected);
+          statusEl.classList.toggle("status-disconnected", !mech.isConnected);
+        }
+        if (barEl) {
+          var ratio = Math.min(1, mech.disconnectTimer / mech.disconnectLimit);
+          barEl.style.width = (ratio * 100).toFixed(1) + "%";
+        }
+      }
     }
   };
 })(window.Horology);

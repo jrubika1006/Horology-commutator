@@ -3,6 +3,14 @@ window.Horology = window.Horology || {};
 (function (H) {
   "use strict";
 
+  var SPLIT_MARGIN = 0.08;
+
+  function normalizeAngle(angle) {
+    var twoPi = Math.PI * 2;
+    var a = angle % twoPi;
+    return a < 0 ? a + twoPi : a;
+  }
+
   /**
    * Manages the pocketwatch commutator state: rotor, brush contacts, DC circuit, and gravity.
    */
@@ -10,7 +18,7 @@ window.Horology = window.Horology || {};
     reset: function (levelConfig) {
       var cfg = levelConfig || { rotorSpeed: 1.05, disconnectLimit: 3.0 };
       return {
-        rotorAngle: 0,
+        rotorAngle: Math.PI / 2,
         rotorSpeed: cfg.rotorSpeed,
         brushState: 0, // 0 or 1
         brushAnimAngle: 0, // smoothly interpolated flip angle (0 or PI)
@@ -77,6 +85,25 @@ window.Horology = window.Horology || {};
       if (mech.sparkTimer > 0) {
         mech.sparkTimer = Math.max(0, mech.sparkTimer - dt);
       }
+    },
+
+    evaluateConnection: function (mech, dt, trackDisconnect) {
+      if (!mech) return false;
+      var armAAngle = mech.targetGravityAngle + mech.targetBrushAngle + Math.PI;
+      var localA = normalizeAngle(armAAngle - mech.rotorAngle);
+
+      // Positive (+) half-ring spans [SPLIT_MARGIN, PI - SPLIT_MARGIN] in rotor-local coordinates
+      var active = localA >= SPLIT_MARGIN && localA <= Math.PI - SPLIT_MARGIN;
+      mech.isConnected = active;
+
+      if (trackDisconnect) {
+        if (active) {
+          mech.disconnectTimer = 0;
+        } else {
+          mech.disconnectTimer += dt;
+        }
+      }
+      return active;
     }
   };
 })(window.Horology);
