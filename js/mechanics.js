@@ -4,6 +4,13 @@ window.Horology = window.Horology || {};
   "use strict";
 
   var SPLIT_MARGIN = 0.08;
+  var GRAVITY_DIRECTIONS = ["DOWN", "LEFT", "UP", "RIGHT"];
+  var GRAVITY_VECTORS = {
+    DOWN: { x: 0, y: 1 },
+    LEFT: { x: -1, y: 0 },
+    UP: { x: 0, y: -1 },
+    RIGHT: { x: 1, y: 0 }
+  };
 
   function normalizeAngle(angle) {
     var twoPi = Math.PI * 2;
@@ -32,6 +39,7 @@ window.Horology = window.Horology || {};
         gravityIndex: 0, // 0: DOWN, 1: LEFT, 2: UP, 3: RIGHT
         gravityAnimAngle: 0,
         targetGravityAngle: 0,
+        gravityFlashTimer: 0,
         sparkTimer: 0,
         coils: []
       };
@@ -43,10 +51,30 @@ window.Horology = window.Horology || {};
       mech.targetBrushAngle = mech.brushState * Math.PI;
       mech.sparkTimer = 0.28;
       mech.actionCount += 1;
+
+      var shifted = false;
+      if (mech.actionCount >= mech.actionsPerShift) {
+        mech.actionCount = 0;
+        mech.gravityIndex = (mech.gravityIndex + 1) % GRAVITY_DIRECTIONS.length;
+        mech.targetGravityAngle += Math.PI / 2; // 90 degrees clockwise
+        mech.gravityFlashTimer = 0.55;
+        shifted = true;
+      }
+
       return {
         flipped: true,
-        gravityShifted: mech.actionCount >= mech.actionsPerShift
+        gravityShifted: shifted
       };
+    },
+
+    getGravityDirection: function (mech) {
+      if (!mech) return "DOWN";
+      return GRAVITY_DIRECTIONS[mech.gravityIndex] || "DOWN";
+    },
+
+    getGravityVector: function (mech) {
+      var dir = this.getGravityDirection(mech);
+      return GRAVITY_VECTORS[dir] || GRAVITY_VECTORS.DOWN;
     },
 
     getActionsUntilGravityShift: function (mech) {
@@ -91,8 +119,19 @@ window.Horology = window.Horology || {};
         mech.brushAnimAngle = mech.targetBrushAngle;
       }
 
+      // Smoothly interpolate 90-degree clockwise gravity rotation
+      var gDiff = mech.targetGravityAngle - mech.gravityAnimAngle;
+      if (Math.abs(gDiff) > 0.002) {
+        mech.gravityAnimAngle += gDiff * Math.min(1, dt * 10);
+      } else {
+        mech.gravityAnimAngle = mech.targetGravityAngle;
+      }
+
       if (mech.sparkTimer > 0) {
         mech.sparkTimer = Math.max(0, mech.sparkTimer - dt);
+      }
+      if (mech.gravityFlashTimer > 0) {
+        mech.gravityFlashTimer = Math.max(0, mech.gravityFlashTimer - dt);
       }
     },
 
