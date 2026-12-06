@@ -31,11 +31,13 @@ window.Horology = window.Horology || {};
       1: {
         id: 1,
         name: "Apprentice Escapement",
+        roman: "I",
         duration: 60,
         rotorSpeed: 1.05,
         disconnectLimit: 3.0,
         coilCount: 0,
         coilSpeed: 0,
+        showBalanceWheel: false,
         gears: [
           gear(338, 248, 54, 14, 0.45, "bronze", 5),
           gear(622, 440, 58, 14, -0.42, "gold", 5)
@@ -44,11 +46,13 @@ window.Horology = window.Horology || {};
       2: {
         id: 2,
         name: "Brass Gearworks",
+        roman: "II",
         duration: 60,
-        rotorSpeed: 1.28,
+        rotorSpeed: 1.25,
         disconnectLimit: 3.0,
         coilCount: 1,
         coilSpeed: 95,
+        showBalanceWheel: true,
         gears: [
           gear(332, 238, 56, 14, 0.55, "bronze", 5),
           gear(628, 242, 48, 12, -0.65, "gold", 4),
@@ -59,11 +63,13 @@ window.Horology = window.Horology || {};
       3: {
         id: 3,
         name: "Chrono Tension",
+        roman: "III",
         duration: 75,
-        rotorSpeed: 1.48,
+        rotorSpeed: 1.45,
         disconnectLimit: 3.0,
         coilCount: 2,
         coilSpeed: 118,
+        showBalanceWheel: true,
         gears: [
           gear(326, 236, 56, 14, 0.65, "bronze", 5),
           gear(395, 195, 34, 10, -1.05, "gold", 4),
@@ -76,11 +82,13 @@ window.Horology = window.Horology || {};
       4: {
         id: 4,
         name: "Grand Finale Commutator",
+        roman: "IV",
         duration: 90,
-        rotorSpeed: 1.72,
+        rotorSpeed: 1.68,
         disconnectLimit: 3.0,
         coilCount: 3,
-        coilSpeed: 142,
+        coilSpeed: 140,
+        showBalanceWheel: true,
         gears: [
           gear(324, 236, 58, 14, 0.78, "bronze", 6),
           gear(392, 192, 34, 10, -1.25, "gold", 4),

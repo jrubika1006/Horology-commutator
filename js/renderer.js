@@ -587,11 +587,67 @@ window.Horology = window.Horology || {};
       });
     },
 
+    drawMechanicalBridges: function (stateSnapshot) {
+      var ctx = this.ctx;
+      var cx = H.WATCH_CENTER.x;
+      var cy = H.WATCH_CENTER.y;
+      var cfg = stateSnapshot.levelConfig;
+      var elapsed = stateSnapshot.elapsedTime || 0;
+
+      ctx.save();
+
+      if (cfg && cfg.showBalanceWheel) {
+        // Brass balance bridge spanning upper watch interior
+        ctx.strokeStyle = "rgba(217, 173, 84, 0.35)";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 138, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        // Oscillating balance wheel at top jewel bearing
+        var bx = cx;
+        var by = cy - 138;
+        var osc = Math.sin(elapsed * 3.4) * 0.85;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(osc);
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(26, 0);
+        ctx.moveTo(0, -26);
+        ctx.lineTo(0, 26);
+        ctx.stroke();
+        ctx.fillStyle = "#b91c1c";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (cfg && stateSnapshot.state === "PLAYING") {
+        ctx.fillStyle = "rgba(242, 207, 126, 0.55)";
+        ctx.font = "bold 12px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(cfg.roman + ". " + cfg.name.toUpperCase(), cx, cy + H.WATCH_RADIUS - 42);
+      }
+
+      ctx.restore();
+    },
+
     render: function (stateSnapshot) {
       if (!this.ctx) return;
       var elapsed = stateSnapshot ? stateSnapshot.elapsedTime : 0;
       this.clear();
       this.drawPocketwatchBackground(elapsed);
+      if (stateSnapshot) {
+        this.drawMechanicalBridges(stateSnapshot);
+      }
       if (stateSnapshot && stateSnapshot.gears) {
         this.drawGears(stateSnapshot.gears);
       }

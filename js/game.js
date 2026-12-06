@@ -199,9 +199,11 @@ window.Horology = window.Horology || {};
     },
 
     getRenderState: function () {
+      var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
       return {
         state: this.state,
         currentLevel: this.currentLevel,
+        levelConfig: cfg,
         elapsedTime: this.elapsedTime,
         score: this.score,
         levelTimeRemaining: this.levelTimeRemaining,
