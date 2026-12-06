@@ -23,13 +23,15 @@ window.Horology = window.Horology || {};
    */
   H.Mechanics = {
     reset: function (levelConfig) {
-      var cfg = levelConfig || { rotorSpeed: 1.05, disconnectLimit: 3.0 };
-      return {
+      var cfg = levelConfig || { rotorSpeed: 1.05, disconnectLimit: 3.0, coilCount: 0, coilSpeed: 0 };
+      var mech = {
         rotorAngle: Math.PI / 2,
         rotorSpeed: cfg.rotorSpeed,
         brushState: 0, // 0 or 1
         brushAnimAngle: 0, // smoothly interpolated flip angle (0 or PI)
         targetBrushAngle: 0,
+        elbowBendAnim: 0.52,
+        targetElbowBend: 0.52,
         flipCooldown: 0,
         isConnected: true,
         disconnectTimer: 0,
@@ -41,7 +43,56 @@ window.Horology = window.Horology || {};
         targetGravityAngle: 0,
         gravityFlashTimer: 0,
         sparkTimer: 0,
+        coilSpeed: cfg.coilSpeed || 95,
         coils: []
+      };
+      this.initCoils(mech, cfg.coilCount || 0);
+      return mech;
+    },
+
+    initCoils: function (mech, count) {
+      mech.coils = [];
+      for (var i = 0; i < count; i++) {
+        var coil = this.createCoil(i, mech.coilSpeed);
+        coil.spawnDelay = 2.0 + i * 2.4;
+        coil.active = false;
+        mech.coils.push(coil);
+      }
+    },
+
+    createCoil: function (slotIndex, speed) {
+      var center = H.WATCH_CENTER || { x: 480, y: 344 };
+      // Target one of the 4 escapement elbow quadrants so players can dodge by flipping
+      var quadrantAngles = [0.52, Math.PI - 0.52, Math.PI + 0.52, Math.PI * 2 - 0.52];
+      var qIdx = (slotIndex + Math.floor(Math.random() * 4)) % 4;
+      var targetAng = quadrantAngles[qIdx];
+      var targetX = center.x + Math.cos(targetAng) * 116;
+      var targetY = center.y + Math.sin(targetAng) * 116;
+
+      // Travel along a tangent-like chord through that elbow point
+      var travelAng = targetAng + Math.PI / 2;
+      var spawnDist = 235;
+      var startX = targetX - Math.cos(travelAng) * spawnDist;
+      var startY = targetY - Math.sin(travelAng) * spawnDist;
+
+      return {
+        slotIndex: slotIndex,
+        x: startX,
+        y: startY,
+        startX: startX,
+        startY: startY,
+        targetX: targetX,
+        targetY: targetY,
+        vx: Math.cos(travelAng) * speed,
+        vy: Math.sin(travelAng) * speed,
+        radius: 17,
+        spin: 0,
+        spinSpeed: (slotIndex % 2 === 0 ? 1 : -1) * 5.2,
+        warningTimer: 0.95,
+        spawnDelay: 0,
+        active: true,
+        traveled: 0,
+        maxTravel: spawnDist * 2
       };
     },
 
@@ -49,6 +100,7 @@ window.Horology = window.Horology || {};
       if (!mech) return { flipped: false, gravityShifted: false };
       mech.brushState = mech.brushState === 0 ? 1 : 0;
       mech.targetBrushAngle = mech.brushState * Math.PI;
+      mech.targetElbowBend = mech.brushState === 0 ? 0.52 : -0.52;
       mech.sparkTimer = 0.28;
       mech.actionCount += 1;
 
@@ -86,22 +138,23 @@ window.Horology = window.Horology || {};
       var cx = center.x;
       var cy = center.y;
       var baseAng = (mech ? mech.gravityAnimAngle : 0) + (mech ? mech.brushAnimAngle : 0);
+      var bend = mech ? mech.elbowBendAnim : 0.52;
       var contactR = 64;
-      var elbowR = 114;
+      var elbowR = 116;
 
       return {
         armA: {
           tipX: cx + Math.cos(baseAng + Math.PI) * contactR,
           tipY: cy + Math.sin(baseAng + Math.PI) * contactR,
-          elbowX: cx + Math.cos(baseAng + Math.PI + 0.34) * elbowR,
-          elbowY: cy + Math.sin(baseAng + Math.PI + 0.34) * elbowR,
+          elbowX: cx + Math.cos(baseAng + Math.PI + bend) * elbowR,
+          elbowY: cy + Math.sin(baseAng + Math.PI + bend) * elbowR,
           angle: baseAng + Math.PI
         },
         armB: {
           tipX: cx + Math.cos(baseAng) * contactR,
           tipY: cy + Math.sin(baseAng) * contactR,
-          elbowX: cx + Math.cos(baseAng + 0.34) * elbowR,
-          elbowY: cy + Math.sin(baseAng + 0.34) * elbowR,
+          elbowX: cx + Math.cos(baseAng + bend) * elbowR,
+          elbowY: cy + Math.sin(baseAng + bend) * elbowR,
           angle: baseAng
         }
       };
@@ -119,6 +172,13 @@ window.Horology = window.Horology || {};
         mech.brushAnimAngle = mech.targetBrushAngle;
       }
 
+      var bendDiff = mech.targetElbowBend - mech.elbowBendAnim;
+      if (Math.abs(bendDiff) > 0.002) {
+        mech.elbowBendAnim += bendDiff * Math.min(1, dt * 16);
+      } else {
+        mech.elbowBendAnim = mech.targetElbowBend;
+      }
+
       // Smoothly interpolate 90-degree clockwise gravity rotation
       var gDiff = mech.targetGravityAngle - mech.gravityAnimAngle;
       if (Math.abs(gDiff) > 0.002) {
@@ -132,6 +192,40 @@ window.Horology = window.Horology || {};
       }
       if (mech.gravityFlashTimer > 0) {
         mech.gravityFlashTimer = Math.max(0, mech.gravityFlashTimer - dt);
+      }
+    },
+
+    updateCoils: function (mech, dt) {
+      if (!mech || !mech.coils || !mech.coils.length) return;
+      var gVec = this.getGravityVector(mech);
+
+      for (var i = 0; i < mech.coils.length; i++) {
+        var c = mech.coils[i];
+        if (!c.active) {
+          c.spawnDelay -= dt;
+          if (c.spawnDelay <= 0) {
+            var fresh = this.createCoil(c.slotIndex, mech.coilSpeed);
+            mech.coils[i] = fresh;
+          }
+          continue;
+        }
+
+        c.spin += c.spinSpeed * dt;
+        if (c.warningTimer > 0) {
+          c.warningTimer = Math.max(0, c.warningTimer - dt);
+          continue;
+        }
+
+        var stepX = (c.vx + gVec.x * 16) * dt;
+        var stepY = (c.vy + gVec.y * 16) * dt;
+        c.x += stepX;
+        c.y += stepY;
+        c.traveled += Math.hypot(stepX, stepY);
+
+        if (c.traveled >= c.maxTravel) {
+          c.active = false;
+          c.spawnDelay = 0.75 + Math.random() * 0.65;
+        }
       }
     },
 

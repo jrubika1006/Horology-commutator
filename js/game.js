@@ -171,6 +171,9 @@ window.Horology = window.Horology || {};
         if (this.mechanics && H.Mechanics) {
           H.Mechanics.updateRotor(this.mechanics, dt);
           H.Mechanics.evaluateConnection(this.mechanics, dt, this.state === "PLAYING");
+          if (this.state === "PLAYING") {
+            H.Mechanics.updateCoils(this.mechanics, dt);
+          }
         }
       }
 

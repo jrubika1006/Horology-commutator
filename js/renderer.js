@@ -414,8 +414,78 @@ window.Horology = window.Horology || {};
 
       this.drawBrushContacts(mech, nodes, elapsed);
       this.drawElectricalCurrent(mech, nodes, elapsed);
+      this.drawMainspringCoils(mech, elapsed);
       this.drawGravityIndicator(mech);
 
+      ctx.restore();
+    },
+
+    drawMainspringCoils: function (mech, elapsed) {
+      if (!mech || !mech.coils || !mech.coils.length) return;
+      var ctx = this.ctx;
+
+      ctx.save();
+      // Clip coils cleanly to pocketwatch interior
+      ctx.beginPath();
+      ctx.arc(H.WATCH_CENTER.x, H.WATCH_CENTER.y, H.WATCH_RADIUS - 3, 0, Math.PI * 2);
+      ctx.clip();
+
+      for (var i = 0; i < mech.coils.length; i++) {
+        var c = mech.coils[i];
+        if (!c.active) continue;
+
+        // Telegraph trajectory line while warning or traveling
+        ctx.save();
+        ctx.strokeStyle = c.warningTimer > 0
+          ? "rgba(249, 115, 22, " + (0.35 + 0.35 * Math.sin(elapsed * 18)) + ")"
+          : "rgba(239, 68, 68, 0.22)";
+        ctx.lineWidth = c.warningTimer > 0 ? 2.5 : 1.5;
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        ctx.moveTo(c.startX, c.startY);
+        ctx.lineTo(c.targetX + (c.targetX - c.startX), c.targetY + (c.targetY - c.startY));
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw coiled spiral spring obstacle
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.spin);
+
+        ctx.shadowColor = PALETTE.dangerRed;
+        ctx.shadowBlur = 16;
+
+        // Outer danger ring
+        ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spiral spring coil
+        ctx.strokeStyle = PALETTE.dangerOrange;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        var turns = 2.6;
+        var steps = 36;
+        for (var s = 0; s <= steps; s++) {
+          var t = s / steps;
+          var ang = t * Math.PI * 2 * turns;
+          var sr = 3 + t * (c.radius - 3);
+          var sx = Math.cos(ang) * sr;
+          var sy = Math.sin(ang) * sr;
+          if (s === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        // Hot core rivet
+        ctx.fillStyle = PALETTE.dangerRed;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
       ctx.restore();
     },
 
