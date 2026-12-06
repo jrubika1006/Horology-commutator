@@ -265,6 +265,155 @@ window.Horology = window.Horology || {};
       }
     },
 
+    getNodePositions: function (mech) {
+      var cx = H.WATCH_CENTER.x;
+      var cy = H.WATCH_CENTER.y;
+      var frameAng = mech ? mech.gravityAnimAngle : 0;
+      var nodeDist = 186;
+      return {
+        positive: {
+          x: cx + Math.cos(frameAng + Math.PI) * nodeDist,
+          y: cy + Math.sin(frameAng + Math.PI) * nodeDist,
+          angle: frameAng + Math.PI
+        },
+        negative: {
+          x: cx + Math.cos(frameAng) * nodeDist,
+          y: cy + Math.sin(frameAng) * nodeDist,
+          angle: frameAng
+        }
+      };
+    },
+
+    drawCommutatorMechanism: function (mech) {
+      if (!mech) return;
+      var ctx = this.ctx;
+      var cx = H.WATCH_CENTER.x;
+      var cy = H.WATCH_CENTER.y;
+      var nodes = this.getNodePositions(mech);
+
+      ctx.save();
+
+      // Base insulated copper circuit tracks from center ring to nodes
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#4d2b14";
+      ctx.lineWidth = 10;
+      [nodes.positive, nodes.negative].forEach(function (node) {
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(node.angle) * 86, cy + Math.sin(node.angle) * 86);
+        ctx.lineTo(node.x, node.y);
+        ctx.stroke();
+      });
+
+      // Outer escapement pallet ring around commutator
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-mech.rotorAngle * 0.5);
+      ctx.strokeStyle = "#8a5729";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (var t = 0; t < 16; t++) {
+        var ta = (t / 16) * Math.PI * 2;
+        ctx.fillStyle = PALETTE.gold;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ta - 0.06) * 88, Math.sin(ta - 0.06) * 88);
+        ctx.lineTo(Math.cos(ta + 0.02) * 97, Math.sin(ta + 0.02) * 97);
+        ctx.lineTo(Math.cos(ta + 0.08) * 88, Math.sin(ta + 0.08) * 88);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Central split-ring commutator rotor
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mech.rotorAngle);
+
+      // Positive half (+ copper-gold)
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0.08, Math.PI - 0.08);
+      ctx.arc(0, 0, 28, Math.PI - 0.08, 0.08, true);
+      ctx.closePath();
+      var posGrad = ctx.createRadialGradient(0, 20, 10, 0, 0, 64);
+      posGrad.addColorStop(0, "#f5d78c");
+      posGrad.addColorStop(1, "#b86b28");
+      ctx.fillStyle = posGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#f9e3a8";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Negative half (- gunmetal bronze)
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, Math.PI + 0.08, Math.PI * 2 - 0.08);
+      ctx.arc(0, 0, 28, Math.PI * 2 - 0.08, Math.PI + 0.08, true);
+      ctx.closePath();
+      var negGrad = ctx.createRadialGradient(0, -20, 10, 0, 0, 64);
+      negGrad.addColorStop(0, "#75665a");
+      negGrad.addColorStop(1, "#332822");
+      ctx.fillStyle = negGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#a3907c";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Split gap & polarity glyphs
+      ctx.fillStyle = "#190e07";
+      ctx.font = "bold 16px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("+", 0, 45);
+      ctx.fillStyle = "#f5ebd6";
+      ctx.fillText("-", 0, -45);
+
+      // Center axle
+      ctx.fillStyle = PALETTE.goldBright;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1c110a";
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Copper electrical contact nodes
+      [
+        { node: nodes.positive, label: "+" },
+        { node: nodes.negative, label: "-" }
+      ].forEach(function (entry) {
+        var n = entry.node;
+        ctx.fillStyle = "#3a1e0e";
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        var nodeGrad = ctx.createRadialGradient(n.x - 4, n.y - 4, 3, n.x, n.y, 16);
+        nodeGrad.addColorStop(0, "#f2b880");
+        nodeGrad.addColorStop(0.65, PALETTE.copper);
+        nodeGrad.addColorStop(1, "#6b3416");
+        ctx.fillStyle = nodeGrad;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = PALETTE.goldBright;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.cream;
+        ctx.font = "bold 15px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(entry.label, n.x, n.y + 0.5);
+      });
+
+      ctx.restore();
+    },
+
     render: function (stateSnapshot) {
       if (!this.ctx) return;
       var elapsed = stateSnapshot ? stateSnapshot.elapsedTime : 0;
@@ -272,6 +421,9 @@ window.Horology = window.Horology || {};
       this.drawPocketwatchBackground(elapsed);
       if (stateSnapshot && stateSnapshot.gears) {
         this.drawGears(stateSnapshot.gears);
+      }
+      if (stateSnapshot && stateSnapshot.mechanics) {
+        this.drawCommutatorMechanism(stateSnapshot.mechanics);
       }
     }
   };
