@@ -158,6 +158,9 @@ window.Horology = window.Horology || {};
     },
 
     goToMenu: function () {
+      if (H.Mechanics) {
+        this.mechanics = H.Mechanics.reset(null);
+      }
       this.setState("MAIN_MENU");
     },
 

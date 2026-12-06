@@ -26,12 +26,44 @@ window.Horology = window.Horology || {};
       }
 
       window.addEventListener("keydown", function (e) {
-        if (e.repeat) return;
+        if (e.repeat || !self.game) return;
+
+        var state = self.game.state;
 
         if (e.code === "Space") {
-          if (self.game && self.game.state === "PLAYING") {
+          if (state === "PLAYING") {
             e.preventDefault();
             self.game.handleFlipAction();
+          }
+          return;
+        }
+
+        if (e.code === "KeyP") {
+          if (state === "PLAYING") {
+            e.preventDefault();
+            self.game.pause();
+          } else if (state === "PAUSED") {
+            e.preventDefault();
+            self.game.resume();
+          }
+          return;
+        }
+
+        if (e.code === "KeyR") {
+          if (state === "PLAYING" || state === "PAUSED" || state === "GAME_OVER") {
+            e.preventDefault();
+            self.game.restart();
+          }
+          return;
+        }
+
+        if (e.code === "Escape") {
+          if (state === "PLAYING") {
+            e.preventDefault();
+            self.game.pause();
+          } else if (state !== "MAIN_MENU") {
+            e.preventDefault();
+            self.game.goToMenu();
           }
         }
       });
