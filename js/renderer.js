@@ -284,12 +284,13 @@ window.Horology = window.Horology || {};
       };
     },
 
-    drawCommutatorMechanism: function (mech) {
+    drawCommutatorMechanism: function (mech, elapsedTime) {
       if (!mech) return;
       var ctx = this.ctx;
       var cx = H.WATCH_CENTER.x;
       var cy = H.WATCH_CENTER.y;
       var nodes = this.getNodePositions(mech);
+      var elapsed = elapsedTime || 0;
 
       ctx.save();
 
@@ -308,7 +309,7 @@ window.Horology = window.Horology || {};
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-mech.rotorAngle * 0.5);
-      ctx.strokeStyle = "#8a5729";
+      ctx.strokeStyle = mech.isConnected ? "rgba(56, 217, 255, 0.45)" : "rgba(239, 68, 68, 0.55)";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(0, 0, 88, 0, Math.PI * 2);
@@ -411,12 +412,97 @@ window.Horology = window.Horology || {};
         ctx.fillText(entry.label, n.x, n.y + 0.5);
       });
 
-      this.drawBrushContacts(mech, nodes);
+      this.drawBrushContacts(mech, nodes, elapsed);
+      this.drawElectricalCurrent(mech, nodes, elapsed);
 
       ctx.restore();
     },
 
-    drawBrushContacts: function (mech, nodes) {
+    drawElectricalCurrent: function (mech, nodes, elapsed) {
+      if (!H.Mechanics) return;
+      var ctx = this.ctx;
+      var geom = H.Mechanics.getBrushGeometry(mech, H.WATCH_CENTER);
+
+      ctx.save();
+      if (mech.isConnected) {
+        var pulse = 0.65 + 0.35 * Math.sin(elapsed * 12);
+        var pathPoints = [
+          { from: nodes.positive, mid: { x: geom.armA.elbowX, y: geom.armA.elbowY }, to: { x: geom.armA.tipX, y: geom.armA.tipY }, dir: 1 },
+          { from: { x: geom.armB.tipX, y: geom.armB.tipY }, mid: { x: geom.armB.elbowX, y: geom.armB.elbowY }, to: nodes.negative, dir: 1 }
+        ];
+
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+
+        pathPoints.forEach(function (seg) {
+          ctx.beginPath();
+          ctx.moveTo(seg.from.x, seg.from.y);
+          ctx.lineTo(seg.mid.x, seg.mid.y);
+          ctx.lineTo(seg.to.x, seg.to.y);
+          ctx.stroke();
+
+          // Traveling cyan energy orbs along the circuit path
+          for (var p = 0; p < 3; p++) {
+            var t = ((elapsed * 1.45 + p / 3) % 1);
+            var px, py;
+            if (t < 0.5) {
+              var k = t * 2;
+              px = seg.from.x + (seg.mid.x - seg.from.x) * k;
+              py = seg.from.y + (seg.mid.y - seg.from.y) * k;
+            } else {
+              var k2 = (t - 0.5) * 2;
+              px = seg.mid.x + (seg.to.x - seg.mid.x) * k2;
+              py = seg.mid.y + (seg.to.y - seg.mid.y) * k2;
+            }
+            ctx.fillStyle = PALETTE.electricGlow;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.6 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // Electric arc bridge across commutator tips
+        ctx.strokeStyle = "rgba(159, 242, 255, 0.72)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(H.WATCH_CENTER.x, H.WATCH_CENTER.y, 64, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Red/orange disconnect danger pulse around contact tips
+        var warn = 0.5 + 0.5 * Math.sin(elapsed * 16);
+        ctx.strokeStyle = "rgba(239, 68, 68, " + (0.45 + warn * 0.45) + ")";
+        ctx.lineWidth = 4;
+        ctx.shadowColor = PALETTE.dangerRed;
+        ctx.shadowBlur = 18;
+        [geom.armA, geom.armB].forEach(function (arm) {
+          ctx.beginPath();
+          ctx.arc(arm.tipX, arm.tipY, 15 + warn * 5, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      }
+
+      // Contact flip sparks
+      if (mech.sparkTimer > 0) {
+        var alpha = mech.sparkTimer / 0.28;
+        ctx.strokeStyle = "rgba(159, 242, 255, " + alpha + ")";
+        ctx.lineWidth = 2;
+        [geom.armA, geom.armB].forEach(function (arm) {
+          for (var s = 0; s < 5; s++) {
+            var sa = arm.angle + (s - 2) * 0.45 + elapsed * 8;
+            ctx.beginPath();
+            ctx.moveTo(arm.tipX, arm.tipY);
+            ctx.lineTo(arm.tipX + Math.cos(sa) * 18, arm.tipY + Math.sin(sa) * 18);
+            ctx.stroke();
+          }
+        });
+      }
+      ctx.restore();
+    },
+
+    drawBrushContacts: function (mech, nodes, elapsed) {
       if (!H.Mechanics) return;
       var ctx = this.ctx;
       var geom = H.Mechanics.getBrushGeometry(mech, H.WATCH_CENTER);
@@ -424,6 +510,7 @@ window.Horology = window.Horology || {};
         { arm: geom.armA, node: nodes.positive, polarity: "+" },
         { arm: geom.armB, node: nodes.negative, polarity: "-" }
       ];
+      var activeColor = mech.isConnected ? PALETTE.activeGreen : PALETTE.dangerRed;
 
       arms.forEach(function (item) {
         var arm = item.arm;
@@ -458,8 +545,8 @@ window.Horology = window.Horology || {};
         ctx.beginPath();
         ctx.arc(arm.tipX, arm.tipY, 9.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = PALETTE.goldBright;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = activeColor;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
       });
     },
@@ -473,7 +560,7 @@ window.Horology = window.Horology || {};
         this.drawGears(stateSnapshot.gears);
       }
       if (stateSnapshot && stateSnapshot.mechanics) {
-        this.drawCommutatorMechanism(stateSnapshot.mechanics);
+        this.drawCommutatorMechanism(stateSnapshot.mechanics, elapsed);
       }
     }
   };
