@@ -176,6 +176,12 @@ window.Horology = window.Horology || {};
           var ratio = Math.min(1, mech.disconnectTimer / mech.disconnectLimit);
           barEl.style.width = (ratio * 100).toFixed(1) + "%";
         }
+
+        var actionsEl = byId("hud-actions-left");
+        if (actionsEl && H.Mechanics) {
+          var left = H.Mechanics.getActionsUntilGravityShift(mech);
+          actionsEl.textContent = "Next shift: " + left + (left === 1 ? " flip" : " flips");
+        }
       }
     }
   };

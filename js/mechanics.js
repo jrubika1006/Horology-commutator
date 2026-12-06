@@ -38,11 +38,20 @@ window.Horology = window.Horology || {};
     },
 
     flipBrushes: function (mech) {
-      if (!mech) return false;
+      if (!mech) return { flipped: false, gravityShifted: false };
       mech.brushState = mech.brushState === 0 ? 1 : 0;
       mech.targetBrushAngle = mech.brushState * Math.PI;
       mech.sparkTimer = 0.28;
-      return true;
+      mech.actionCount += 1;
+      return {
+        flipped: true,
+        gravityShifted: mech.actionCount >= mech.actionsPerShift
+      };
+    },
+
+    getActionsUntilGravityShift: function (mech) {
+      if (!mech) return 5;
+      return Math.max(0, mech.actionsPerShift - mech.actionCount);
     },
 
     getBrushGeometry: function (mech, center) {
