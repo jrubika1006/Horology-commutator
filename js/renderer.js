@@ -411,7 +411,57 @@ window.Horology = window.Horology || {};
         ctx.fillText(entry.label, n.x, n.y + 0.5);
       });
 
+      this.drawBrushContacts(mech, nodes);
+
       ctx.restore();
+    },
+
+    drawBrushContacts: function (mech, nodes) {
+      if (!H.Mechanics) return;
+      var ctx = this.ctx;
+      var geom = H.Mechanics.getBrushGeometry(mech, H.WATCH_CENTER);
+      var arms = [
+        { arm: geom.armA, node: nodes.positive, polarity: "+" },
+        { arm: geom.armB, node: nodes.negative, polarity: "-" }
+      ];
+
+      arms.forEach(function (item) {
+        var arm = item.arm;
+
+        // Flexible copper lead from fixed node to moving brush elbow
+        ctx.strokeStyle = "#b87439";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(item.node.x, item.node.y);
+        ctx.lineTo(arm.elbowX, arm.elbowY);
+        ctx.stroke();
+
+        // Escapement pallet brush lever arm
+        ctx.strokeStyle = PALETTE.goldBright;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(arm.elbowX, arm.elbowY);
+        ctx.lineTo(arm.tipX, arm.tipY);
+        ctx.stroke();
+
+        // Pivot rivet at elbow
+        ctx.fillStyle = "#2b180c";
+        ctx.beginPath();
+        ctx.arc(arm.elbowX, arm.elbowY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Copper carbon brush shoe touching the commutator ring
+        ctx.fillStyle = PALETTE.copper;
+        ctx.beginPath();
+        ctx.arc(arm.tipX, arm.tipY, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = PALETTE.goldBright;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
     },
 
     render: function (stateSnapshot) {

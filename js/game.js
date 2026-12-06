@@ -46,12 +46,20 @@ window.Horology = window.Horology || {};
       this.unlockedLevel = loadUnlockedLevel();
       this.gears = H.Levels ? H.Levels.cloneGears(0) : [];
       this.mechanics = H.Mechanics ? H.Mechanics.reset(null) : null;
+      if (H.Controls) {
+        H.Controls.init(this, document.getElementById("game-canvas"));
+      }
       if (H.UI) {
         H.UI.init(this);
         H.UI.updateSoundButton(this.soundEnabled);
         H.UI.refreshLevelSelect(this.unlockedLevel);
         H.UI.showScreen("MAIN_MENU");
       }
+    },
+
+    handleFlipAction: function () {
+      if (this.state !== "PLAYING" || !this.mechanics || !H.Mechanics) return;
+      H.Mechanics.flipBrushes(this.mechanics);
     },
 
     setState: function (nextState) {
