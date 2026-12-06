@@ -44,6 +44,7 @@ window.Horology = window.Horology || {};
         gravityFlashTimer: 0,
         sparkTimer: 0,
         coilSpeed: cfg.coilSpeed || 95,
+        coilWarningTime: cfg.coilWarningTime || 0.95,
         coils: []
       };
       this.initCoils(mech, cfg.coilCount || 0);
@@ -53,18 +54,18 @@ window.Horology = window.Horology || {};
     initCoils: function (mech, count) {
       mech.coils = [];
       for (var i = 0; i < count; i++) {
-        var coil = this.createCoil(i, mech.coilSpeed);
-        coil.spawnDelay = 2.0 + i * 2.4;
+        var coil = this.createCoil(i, mech.coilSpeed, mech.coilWarningTime);
+        coil.spawnDelay = 2.0 + i * 2.2;
         coil.active = false;
         mech.coils.push(coil);
       }
     },
 
-    createCoil: function (slotIndex, speed) {
+    createCoil: function (slotIndex, speed, warningTime) {
       var center = H.WATCH_CENTER || { x: 480, y: 344 };
-      // Target one of the 4 escapement elbow quadrants so players can dodge by flipping
+      // Spread slots across alternating elbow quadrants so multi-coil levels stay readable
       var quadrantAngles = [0.52, Math.PI - 0.52, Math.PI + 0.52, Math.PI * 2 - 0.52];
-      var qIdx = (slotIndex + Math.floor(Math.random() * 4)) % 4;
+      var qIdx = (slotIndex * 2 + Math.floor(Math.random() * 2)) % 4;
       var targetAng = quadrantAngles[qIdx];
       var targetX = center.x + Math.cos(targetAng) * 116;
       var targetY = center.y + Math.sin(targetAng) * 116;
@@ -88,7 +89,7 @@ window.Horology = window.Horology || {};
         radius: 17,
         spin: 0,
         spinSpeed: (slotIndex % 2 === 0 ? 1 : -1) * 5.2,
-        warningTimer: 0.95,
+        warningTimer: warningTime || 0.95,
         spawnDelay: 0,
         active: true,
         traveled: 0,
@@ -204,7 +205,7 @@ window.Horology = window.Horology || {};
         if (!c.active) {
           c.spawnDelay -= dt;
           if (c.spawnDelay <= 0) {
-            var fresh = this.createCoil(c.slotIndex, mech.coilSpeed);
+            var fresh = this.createCoil(c.slotIndex, mech.coilSpeed, mech.coilWarningTime);
             mech.coils[i] = fresh;
           }
           continue;

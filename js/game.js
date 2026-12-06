@@ -63,7 +63,8 @@ window.Horology = window.Horology || {};
       H.Mechanics.flipBrushes(this.mechanics);
       var nowConnected = H.Mechanics.evaluateConnection(this.mechanics, 0, false);
       if (!wasConnected && nowConnected) {
-        this.score += 15;
+        var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
+        this.score += cfg && cfg.flipBonus ? cfg.flipBonus : 15;
       }
       if (H.UI) {
         H.UI.updateHUD(this);
@@ -178,8 +179,9 @@ window.Horology = window.Horology || {};
       }
 
       if (this.state === "PLAYING" && this.mechanics) {
+        var cfg = H.Levels ? H.Levels.getConfig(this.currentLevel) : null;
         if (this.mechanics.isConnected) {
-          this.score += 25 * dt;
+          this.score += (cfg && cfg.scoreRate ? cfg.scoreRate : 25) * dt;
         }
 
         if (this.mechanics.disconnectTimer >= this.mechanics.disconnectLimit) {
