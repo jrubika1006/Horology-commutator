@@ -166,6 +166,12 @@ body {
 
 .hud-gravity {
   min-width: 148px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hud-gravity.shifted {
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 16px rgba(56, 217, 255, 0.45);
 }
 
 .gravity-readout {

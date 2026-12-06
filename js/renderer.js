@@ -414,7 +414,43 @@ window.Horology = window.Horology || {};
 
       this.drawBrushContacts(mech, nodes, elapsed);
       this.drawElectricalCurrent(mech, nodes, elapsed);
+      this.drawGravityIndicator(mech);
 
+      ctx.restore();
+    },
+
+    drawGravityIndicator: function (mech) {
+      if (!H.Mechanics) return;
+      var ctx = this.ctx;
+      var cx = H.WATCH_CENTER.x;
+      var cy = H.WATCH_CENTER.y;
+      var indicatorR = H.WATCH_RADIUS - 34;
+      // gravityAnimAngle 0 corresponds to DOWN (+PI/2 in canvas coords)
+      var angle = Math.PI / 2 + mech.gravityAnimAngle;
+      var ax = cx + Math.cos(angle) * indicatorR;
+      var ay = cy + Math.sin(angle) * indicatorR;
+
+      ctx.save();
+      if (mech.gravityFlashTimer > 0) {
+        ctx.strokeStyle = "rgba(56, 217, 255, " + (mech.gravityFlashTimer / 0.55) * 0.7 + ")";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, H.WATCH_RADIUS - 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+      ctx.fillStyle = PALETTE.electricBlue;
+      ctx.shadowColor = PALETTE.electricBlue;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-7, -7);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     },
 

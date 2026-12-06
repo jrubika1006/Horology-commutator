@@ -13,6 +13,13 @@ window.Horology = window.Horology || {};
     FINAL_VICTORY: "screen-final-victory"
   };
 
+  var GRAVITY_ARROWS = {
+    DOWN: "\u2193",
+    LEFT: "\u2190",
+    UP: "\u2191",
+    RIGHT: "\u2192"
+  };
+
   function byId(id) {
     return document.getElementById(id);
   }
@@ -181,6 +188,18 @@ window.Horology = window.Horology || {};
         if (actionsEl && H.Mechanics) {
           var left = H.Mechanics.getActionsUntilGravityShift(mech);
           actionsEl.textContent = "Next shift: " + left + (left === 1 ? " flip" : " flips");
+        }
+
+        var gDirEl = byId("hud-gravity-dir");
+        var gArrowEl = byId("hud-gravity-arrow");
+        var gPanelEl = document.querySelector(".hud-gravity");
+        if (H.Mechanics) {
+          var dir = H.Mechanics.getGravityDirection(mech);
+          if (gDirEl) gDirEl.textContent = dir;
+          if (gArrowEl) gArrowEl.textContent = GRAVITY_ARROWS[dir] || "\u2193";
+          if (gPanelEl) {
+            gPanelEl.classList.toggle("shifted", mech.gravityFlashTimer > 0);
+          }
         }
       }
     }
